@@ -2,41 +2,10 @@
 
 #include <charconv>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <string>
-#include <string_view>
-#include <utility>
 
 namespace dx {
-
-namespace {
-constexpr std::size_t kMaxCallDepth = 1024;
-
-void stripOccurrences(std::string& target, const std::string& needle) {
-    if (needle.empty()) return;
-    for (std::size_t pos = 0; (pos = target.find(needle, pos)) != std::string::npos;) {
-        target.erase(pos, needle.size());
-    }
-}
-
-bool parseIntString(std::string_view text, std::int64_t& out) noexcept {
-    while (!text.empty() && (text.front() == ' ' || text.front() == '\t' || text.front() == '\r' || text.front() == '\n')) {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\r' || text.back() == '\n')) {
-        text.remove_suffix(1);
-    }
-    if (text.empty()) return false;
-    if (text.front() == '+') {
-        text.remove_prefix(1);
-        if (text.empty() || text.front() < '0' || text.front() > '9') return false;
-    }
-    const char* end = text.data() + text.size();
-    const auto res = std::from_chars(text.data(), end, out);
-    return res.ec == std::errc{} && res.ptr == end;
-}
-} // namespace
 
 Value Interpreter::evalExpr(const Expr& expr) {
     switch (expr.kind) {
@@ -120,106 +89,6 @@ Value Interpreter::evalBinary(const BinaryExpr& expr) {
         case BinaryOp::Eq: case BinaryOp::Ne: case BinaryOp::And: case BinaryOp::Or: break;
     }
     return Value::none();
-}
-
-bool Interpreter::evalBuiltin(std::string_view name, const CallExpr& expr, Value& out) {
-    if (name == "out") {
-        if (expr.args.size() != 1) { out = fail(expr.line, expr.column, "out() expects 1 argument"); return true; }
-        const Value val = evalExpr(*expr.args[0]);
-        if (hasError_) { out = Value::none(); return true; }
-        if (val.isNone()) { out = fail(expr.line, expr.column, "out() cannot print none"); return true; }
-        val.print(std::cout);
-        std::cout << '\n';
-        out = Value::none();
-        return true;
-    }
-    if (name == "str") {
-        if (expr.args.size() != 1) { out = fail(expr.line, expr.column, "str() expects 1 argument"); return true; }
-        const Value val = evalExpr(*expr.args[0]);
-        if (hasError_) { out = Value::none(); return true; }
-        if (val.isStr()) { out = val; return true; }
-        if (val.isInt()) { out = Value::fromStr(std::to_string(val.asInt())); return true; }
-        if (val.isBool()) { out = Value::fromStr(val.asBool() ? "true" : "false"); return true; }
-        out = fail(expr.line, expr.column, "str() cannot convert none");
-        return true;
-    }
-    if (name == "int") {
-        if (expr.args.size() != 1) { out = fail(expr.line, expr.column, "int() expects 1 argument"); return true; }
-        const Value val = evalExpr(*expr.args[0]);
-        if (hasError_) { out = Value::none(); return true; }
-        if (val.isInt()) { out = val; return true; }
-        if (val.isStr()) {
-            std::int64_t parsed = 0;
-            if (!parseIntString(val.asStr(), parsed)) {
-                out = fail(expr.line, expr.column, "int() invalid integer string '" + val.asStr() + "'");
-                return true;
-            }
-            out = Value::fromInt(parsed);
-            return true;
-        }
-        out = fail(expr.line, expr.column, std::string("int() expects str or int, got ") + val.typeName());
-        return true;
-    }
-    return false;
-}
-
-Value Interpreter::evalCall(const CallExpr& expr) {
-    if (expr.callee->kind != ExprKind::Identifier) return fail(expr.line, expr.column, "callee must be a function identifier");
-    const std::string_view name = static_cast<const IdentExpr&>(*expr.callee).name;
-    Value builtinOut;
-    if (evalBuiltin(name, expr, builtinOut)) return builtinOut;
-
-    const auto it = functions_.find(name);
-    if (it == functions_.end()) return fail(expr.line, expr.column, "undefined function '" + std::string(name) + "'");
-    const FuncDeclStmt* fn = it->second;
-    if (expr.args.size() != fn->params.size()) return fail(expr.line, expr.column, "argument count mismatch calling '" + std::string(name) + "'");
-    std::vector<Value> argVals;
-    argVals.reserve(expr.args.size());
-    for (std::size_t i = 0; i < expr.args.size(); ++i) {
-        Value arg = evalExpr(*expr.args[i]);
-        if (hasError_) return Value::none();
-        if (!matchesType(fn->params[i].type, arg)) {
-            return fail(expr.line, expr.column, std::string("argument type mismatch: expected ") + typeKindName(fn->params[i].type));
-        }
-        argVals.push_back(std::move(arg));
-    }
-    if (frames_.size() >= kMaxCallDepth) return fail(expr.line, expr.column, "maximum call depth exceeded");
-    auto& local = frames_.emplace_back().emplace_back();
-    for (std::size_t i = 0; i < fn->params.size(); ++i) local[fn->params[i].name] = std::move(argVals[i]);
-    const std::size_t savedLoopDepth = loopDepth_;
-    loopDepth_ = 0;
-    execBlock(fn->body);
-    loopDepth_ = savedLoopDepth;
-    frames_.pop_back();
-    if (!returning_) return Value::none();
-    returning_ = false;
-    Value res = std::move(returnValue_);
-    returnValue_ = Value::none();
-    return res;
-}
-
-Value Interpreter::evalMemberCall(const MemberCallExpr& expr) {
-    if (expr.method == "len") {
-        if (!expr.args.empty()) return fail(expr.line, expr.column, "method 'len' expects 0 arguments");
-        const Value target = evalExpr(*expr.object);
-        if (hasError_) return Value::none();
-        if (!target.isStr()) return fail(expr.line, expr.column, "method 'len' receiver must be str");
-        return Value::fromInt(static_cast<std::int64_t>(target.asStr().size()));
-    }
-    if (expr.method != "contains" && expr.method != "strip") {
-        return fail(expr.line, expr.column, "unknown method '" + std::string(expr.method) + "'");
-    }
-    if (expr.args.size() != 1) return fail(expr.line, expr.column, "method '" + std::string(expr.method) + "' expects 1 argument");
-    const Value arg = evalExpr(*expr.args[0]);
-    if (hasError_) return Value::none();
-    if (!arg.isStr()) return fail(expr.line, expr.column, "string method argument must be str");
-    const Value target = evalExpr(*expr.object);
-    if (hasError_) return Value::none();
-    if (!target.isStr()) return fail(expr.line, expr.column, "method '" + std::string(expr.method) + "' receiver must be str");
-    if (expr.method == "contains") return Value::fromBool(target.asStr().find(arg.asStr()) != std::string::npos);
-    std::string out = target.asStr();
-    stripOccurrences(out, arg.asStr());
-    return Value::fromStr(std::move(out));
 }
 
 } // namespace dx

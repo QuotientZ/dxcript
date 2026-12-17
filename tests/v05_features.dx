@@ -1,0 +1,44 @@
+@ DXcript v0.5.0 QoL Feature Test
+
+@ 1. Multi-argument out(...) and 1-arg compatibility
+out("single");                              @ expect single
+out("count:", 42, true, false);             @ expect count: 42 true false
+out(1 + 2, "DX" + "cript", !false);         @ expect 3 DXcript true
+
+@ 2. else if chaining across 4 branches
+func classify(int n) [
+    if (n < 0) [
+        return "neg";
+    ] else if (n == 0) [
+        return "zero";
+    ] else if (n < 10) [
+        return "small";
+    ] else [
+        return "big";
+    ]
+]
+
+out(classify(-5), classify(0), classify(7), classify(42)); @ expect neg zero small big
+
+int score = 85;
+str grade = "";
+if (score >= 90) [
+    grade = "A";
+] else if (score >= 80) [
+    grade = "B";
+] else if (score >= 70) [
+    grade = "C";
+] else [
+    grade = "F";
+]
+out("grade:", grade);                       @ expect grade: B
+
+@ 3. Pure .upper() and .lower() string methods
+str mixed = "DXcript v0.5.0!";
+str up = mixed.upper();
+str lo = mixed.lower();
+out(up);                                    @ expect DXCRIPT V0.5.0!
+out(lo);                                    @ expect dxcript v0.5.0!
+out(mixed);                                 @ expect DXcript v0.5.0!
+out("AbC-123".upper(), "AbC-123".lower());  @ expect ABC-123 abc-123
+out("".upper().len(), "HeLLo".lower().contains("ell")); @ expect 0 true

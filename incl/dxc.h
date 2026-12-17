@@ -69,6 +69,28 @@ typedef struct dx_token {
     size_t column;
 } dx_token;
 
+typedef enum dx_value_type {
+    DX_VAL_NONE = 0,
+    DX_VAL_INT,
+    DX_VAL_STR,
+    DX_VAL_BOOL
+} dx_value_type;
+
+typedef struct dx_value {
+    dx_value_type type;
+    int64_t int_val;
+    const char* str_val;
+    int bool_val;
+} dx_value;
+
+typedef int (*dx_native_fn)(
+    dx_context* ctx,
+    int argc,
+    const dx_value* argv,
+    dx_value* out_result,
+    void* user_data
+);
+
 dx_context* dx_create(void);
 void dx_destroy(dx_context* ctx);
 
@@ -77,6 +99,19 @@ int dx_lex_next(dx_context* ctx, dx_token* out_token);
 int dx_lex_has_error(const dx_context* ctx);
 const char* dx_lex_error(const dx_context* ctx);
 const char* dx_token_type_name(dx_token_type type);
+
+dx_value dx_val_none(void);
+dx_value dx_val_int(int64_t value);
+dx_value dx_val_str(const char* value);
+dx_value dx_val_bool(int value);
+
+int dx_eval(dx_context* ctx, const char* source, size_t length);
+int dx_run_file(dx_context* ctx, const char* path);
+int dx_has_error(const dx_context* ctx);
+const char* dx_error(const dx_context* ctx);
+void dx_set_error(dx_context* ctx, const char* message);
+void dx_reset(dx_context* ctx);
+int dx_register_fn(dx_context* ctx, const char* name, dx_native_fn fn, void* user_data);
 
 #ifdef __cplusplus
 }

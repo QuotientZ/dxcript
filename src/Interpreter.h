@@ -2,6 +2,7 @@
 
 #include "Ast.h"
 #include "Value.h"
+#include "dxc.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -21,8 +22,14 @@ public:
         frames_.emplace_back().emplace_back();
     }
 
+    void setHostContext(dx_context* ctx) noexcept { hostCtx_ = ctx; }
+    void setNativeError(std::string_view message) { nativeError_.assign(message); }
+    void registerNative(std::string name, dx_native_fn fn, void* userData);
     void markLoaded(const std::filesystem::path& filePath);
     bool execute(const Program& program) { execBlock(program.statements); return !hasError_; }
+    bool evalSource(std::string source);
+    bool runFile(const std::filesystem::path& filePath);
+    void reset();
 
     bool hasError() const noexcept { return hasError_; }
     const std::string& error() const noexcept { return error_; }
@@ -33,6 +40,11 @@ private:
     struct LoadedModule {
         std::string source;
         Program program;
+    };
+
+    struct NativeEntry {
+        dx_native_fn fn = nullptr;
+        void* userData = nullptr;
     };
 
     void execBlock(const std::vector<StmtPtr>& stmts);
@@ -53,6 +65,7 @@ private:
     Value evalUnary(const UnaryExpr& expr);
     Value evalBinary(const BinaryExpr& expr);
     bool evalBuiltin(std::string_view name, const CallExpr& expr, Value& out);
+    Value evalNativeCall(std::string_view name, const NativeEntry& entry, const CallExpr& expr);
     Value evalCall(const CallExpr& expr);
     Value evalMemberCall(const MemberCallExpr& expr);
 
@@ -67,6 +80,8 @@ private:
     std::unordered_set<std::string> visitedModules_;
     std::vector<std::vector<Scope>> frames_;
     std::unordered_map<std::string_view, const FuncDeclStmt*> functions_;
+    std::unordered_map<std::string, NativeEntry> nativeFunctions_;
+    dx_context* hostCtx_ = nullptr;
     std::size_t loopDepth_ = 0;
     bool breaking_ = false;
     bool continuing_ = false;
@@ -74,6 +89,7 @@ private:
     Value returnValue_;
     bool hasError_ = false;
     std::string error_;
+    std::string nativeError_;
 };
 
 } // namespace dx

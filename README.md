@@ -1,10 +1,10 @@
 # DXcript (`.dx`)
 
-A zero-dependency, lightweight scripting language implemented in C/C++20 with a CMake build and a synced C ABI lexer header (`incl/dxc.h`).
+A zero-dependency, lightweight scripting language implemented in C/C++20 with a CMake build, static library (`dxc_lib`), and an embeddable C ABI (`incl/dxc.h`).
 
-> **Status:** Early prototype (`v0.4.0`). Currently runs via a tree-walk interpreter with runtime module imports.
+> **Status:** Early prototype (`v0.5.0`). Runs via a tree-walk interpreter with runtime module imports and a C embedding API.
 
-## Features (v0.4.0)
+## Features (v0.5.0)
 
 * **Types & Literals:** `int`, `str`, and `bool` (`true` / `false`). Variable declarations support optional initialization (`int x = 10;`).
 * **Modules:** Runtime `util [ mod1 mod2 ]` imports relative to the current script directory, with circular and duplicate import deduplication.
@@ -19,21 +19,23 @@ A zero-dependency, lightweight scripting language implemented in C/C++20 with a 
   * Inclusive range loops (upward or downward): `loop i: 1 to 10 [ ... ]`
   * Conditional loops: `while (cond) [ ... ]`
   * Loop control: `break;` and `continue;`
-  * Conditionals: `if (...) [ ... ] else [ ... ]`
+  * Conditionals: `if (...) [ ... ] else if (...) [ ... ] else [ ... ]`
 * **Functions:** Pass-by-value parameters, recursion, `return expr;`, and bare `return;` for void early exits.
 * **Built-ins & String Methods:**
-  * `out(x)` — prints `int`, `str`, or `bool` with a trailing newline
+  * `out(a, b, ...)` — prints one or more values separated by spaces with a trailing newline
   * `str(x)` — converts `int`, `bool`, or `str` to `str`
   * `int(x)` — parses `str` to `int` (or returns `int` as-is) with `line:col` runtime errors on invalid input
   * `.len()` — returns string length as `int`
   * `.contains(str)` — returns `bool`
   * `.strip(str)` — returns a new string with all occurrences removed (non-mutating)
+  * `.upper()` / `.lower()` — ASCII-safe pure case conversion
+* **Embeddable C ABI:** Static library `dxc_lib` and header `incl/dxc.h` exposing `dx_eval`, `dx_run_file`, `dx_register_fn`, `dx_reset`, and `dx_lex_*`.
 * **Comments:** Single-line comments start with `@`
 
 ## Quick Example
 
 ```dx
-@ DXcript v0.4.0 sample
+@ DXcript v0.5.0 sample
 util [ math_utils ]
 
 func log_until_limit(int limit) [
@@ -42,18 +44,21 @@ func log_until_limit(int limit) [
         i = i + 1;
         if (i == 4) [
             return;
+        ] else if (i == 2) [
+            out("two!", str(i));
+        ] else [
+            out("square:", square(i));
         ]
-        out("square(" + str(i) + ") = " + str(square(i)));
     ]
 ]
 
 log_until_limit(10);
-out("DXcript".len());
+out("DXcript".upper(), "DXcript".len());
 ```
 
 ## Build from Source
 
-Requires CMake and a C++20 compiler (tested on Windows with MSVC).
+Requires CMake and a C/C++20 compiler (tested on Windows with MSVC).
 
 ```powershell
 cmake -B build -S .
@@ -65,7 +70,7 @@ cmake --build build --config Release
 Run any `.dx` script with `dxc`:
 
 ```powershell
-.\build\Release\dxc.exe tests\v04_features.dx
+.\build\Release\dxc.exe tests\v05_features.dx
 ```
 
 ## Testing
@@ -76,10 +81,11 @@ Run any `.dx` script with `dxc`:
 .\build\Release\dxc.exe tests\v03_check.dx
 .\build\Release\dxc.exe tests\v03_features.dx
 .\build\Release\dxc.exe tests\v04_features.dx
+.\build\Release\dxc.exe tests\v05_features.dx
+.\build\Release\dxc_embed_test.exe
 ```
 
-## Roadmap
+## Documentation
 
-* Interactive I/O & RNG built-ins (`in()`, `rand(min, max)`)
-* Arrays / lists and string indexing
-* Embeddable C/C++20 eval API in `incl/dxc.h`
+* [Language Reference](docs/LANGUAGE.md)
+* [C/C++ Embedding Guide](docs/EMBEDDING.md)

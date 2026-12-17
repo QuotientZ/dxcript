@@ -1,8 +1,6 @@
 #include "Lexer.h"
 #include "dxc.h"
 
-#include <new>
-
 namespace dx {
 
 Lexer::Lexer(std::string_view source) noexcept : source_(source) {}
@@ -208,35 +206,3 @@ static_assert(static_cast<int>(TokenType::KwReturn) == static_cast<int>(DX_TOK_K
 static_assert(static_cast<int>(TokenType::PipePipe) == static_cast<int>(DX_TOK_PIPE_PIPE));
 
 } // namespace dx
-
-struct dx_context {
-    dx::Lexer lexer;
-};
-
-extern "C" {
-
-dx_context* dx_create(void) { return new (std::nothrow) dx_context(); }
-void dx_destroy(dx_context* ctx) { delete ctx; }
-
-void dx_lex_begin(dx_context* ctx, const char* source, size_t length) {
-    if (!ctx) return;
-    const std::string_view view = (source && length > 0) ? std::string_view(source, length) : std::string_view{};
-    ctx->lexer.reset(view);
-}
-
-int dx_lex_next(dx_context* ctx, dx_token* out_token) {
-    if (!ctx || !out_token) return -1;
-    const dx::Token tok = ctx->lexer.nextToken();
-    out_token->type = static_cast<dx_token_type>(tok.type);
-    out_token->lexeme = tok.lexeme.data();
-    out_token->length = tok.lexeme.size();
-    out_token->line = tok.line;
-    out_token->column = tok.column;
-    return tok.type == dx::TokenType::EndOfFile ? 0 : 1;
-}
-
-int dx_lex_has_error(const dx_context* ctx) { return (ctx && ctx->lexer.hasError()) ? 1 : 0; }
-const char* dx_lex_error(const dx_context* ctx) { return (ctx && ctx->lexer.hasError()) ? ctx->lexer.lastError().c_str() : ""; }
-const char* dx_token_type_name(dx_token_type type) { return dx::tokenTypeName(static_cast<dx::TokenType>(type)); }
-
-} // extern "C"
