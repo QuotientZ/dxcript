@@ -1,0 +1,40 @@
+@ Comment. This is a comment
+@ Honestly no need for multline comments, you can just do on new line.
+@Now for a file demonstrating how to say hello world in DXcript. 
+
+util [
+    dxString
+    dxIO
+    @ Whatever else you need for file
+]
+
+@ compiler could likely still compile: util [ dxString ] compiler would look for brackets for imports
+@ and for code you still add ;, just simpler.
+    
+
+str greet;
+
+greet = "Hello World!";
+
+out(greet);
+
+loop 4 [
+    out(greet);
+]
+
+loop x: 0 to 4 [
+    out(x);
+]
+
+func xBob(str a) [
+    if (a.contains("Hello ")) [ 
+        
+        a.strip("Hello ");
+        return a;
+    ] else return a;
+]
+
+out(xBob(greet));
+
+
+

@@ -1,0 +1,60 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct dx_context dx_context;
+
+typedef enum dx_token_type {
+    DX_TOK_EOF = 0,
+    DX_TOK_INVALID,
+
+    DX_TOK_KW_UTIL,
+    DX_TOK_KW_STR,
+    DX_TOK_KW_INT,
+    DX_TOK_KW_LOOP,
+    DX_TOK_KW_TO,
+    DX_TOK_KW_FUNC,
+    DX_TOK_KW_IF,
+    DX_TOK_KW_ELSE,
+    DX_TOK_KW_RETURN,
+
+    DX_TOK_IDENT,
+    DX_TOK_INT,
+    DX_TOK_STRING,
+
+    DX_TOK_LBRACKET,
+    DX_TOK_RBRACKET,
+    DX_TOK_LPAREN,
+    DX_TOK_RPAREN,
+    DX_TOK_COLON,
+    DX_TOK_SEMICOLON,
+    DX_TOK_EQUAL,
+    DX_TOK_DOT,
+    DX_TOK_COMMA
+} dx_token_type;
+
+typedef struct dx_token {
+    dx_token_type type;
+    const char* lexeme;
+    size_t length;
+    size_t line;
+    size_t column;
+} dx_token;
+
+dx_context* dx_create(void);
+void dx_destroy(dx_context* ctx);
+
+void dx_lex_begin(dx_context* ctx, const char* source, size_t length);
+int dx_lex_next(dx_context* ctx, dx_token* out_token);
+int dx_lex_has_error(const dx_context* ctx);
+const char* dx_lex_error(const dx_context* ctx);
+const char* dx_token_type_name(dx_token_type type);
+
+#ifdef __cplusplus
+}
+#endif
