@@ -1,0 +1,122 @@
+util [ combat ]
+
+@ World bounds inside walls (#)
+int min_x = 1;
+int max_x = 10;
+int min_y = 1;
+int max_y = 6;
+
+@ Player (@)
+int px = 2;
+int py = 3;
+int hp = 20;
+int atk_bonus = 0;
+
+@ Enemy (G)
+int ex = 8;
+int ey = 4;
+int ehp = 12;
+
+@ Loot ($)
+int lx = host_rand(2, 9);
+int ly = host_rand(2, 5);
+bool has_loot = true;
+
+bool running = true;
+int turns = 0;
+
+func render() [
+    host_clear();
+    if (has_loot) [
+        host_set_cell(lx, ly, "$");
+    ]
+    if (ehp > 0) [
+        host_set_cell(ex, ey, "G");
+    ]
+    host_set_cell(px, py, "@");
+    host_draw();
+    out("HP:", hp, "| ATK+:", atk_bonus, "| Goblin HP:", ehp, "| Turn:", turns);
+]
+
+out("=== DXcript Mini-Roguelike ===");
+out("Controls: w/a/s/d to move, q to quit.");
+out("Grab $ for +2 ATK, defeat G to win!");
+
+while (running) [
+    render();
+    out("Move (w/a/s/d/q):");
+    str cmd = host_input().lower().strip(" ");
+
+    if (cmd == "q") [
+        out("Quit game.");
+        break;
+    ]
+
+    int nx = px;
+    int ny = py;
+
+    if (cmd == "w") [
+        ny = ny - 1;
+    ] else if (cmd == "s") [
+        ny = ny + 1;
+    ] else if (cmd == "a") [
+        nx = nx - 1;
+    ] else if (cmd == "d") [
+        nx = nx + 1;
+    ] else [
+        out("Unknown command:", cmd);
+        continue;
+    ]
+
+    nx = clamp(nx, min_x, max_x);
+    ny = clamp(ny, min_y, max_y);
+    turns = turns + 1;
+
+    @ Attack Goblin if bumping into it
+    if (ehp > 0 && nx == ex && ny == ey) [
+        int dmg = roll_damage(3, 6) + atk_bonus;
+        ehp = ehp - dmg;
+        out("You hit the Goblin for", dmg, "dmg!");
+        if (ehp <= 0) [
+            out("Victory! Goblin defeated in", turns, "turns.");
+            break;
+        ]
+    ] else [
+        px = nx;
+        py = ny;
+    ]
+
+    @ Pick up loot
+    if (has_loot && px == lx && py == ly) [
+        has_loot = false;
+        atk_bonus = atk_bonus + 2;
+        hp = hp + 4;
+        out("Picked up relic! +2 ATK, +4 HP.");
+    ]
+
+    @ Simple Goblin AI: chase player or hit if adjacent
+    if (ehp > 0) [
+        int dx = px - ex;
+        int dy = py - ey;
+        if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) [
+            int edmg = roll_damage(2, 4);
+            hp = hp - edmg;
+            out("Goblin strikes you for", edmg, "dmg!");
+            if (hp <= 0) [
+                out("Defeated after", turns, "turns.");
+                break;
+            ]
+        ] else [
+            if (dx > 0) [
+                ex = ex + 1;
+            ] else if (dx < 0) [
+                ex = ex - 1;
+            ]
+            if (dy > 0) [
+                ey = ey + 1;
+            ] else if (dy < 0) [
+                ey = ey - 1;
+            ]
+        ]
+    ]
+]

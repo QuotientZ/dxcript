@@ -45,3 +45,6 @@ if(MSVC)
 else()
     target_compile_options(dxc_embed_test PRIVATE -Wall -Wextra)
 endif()
+
+add_executable(dxc_poc_game poc/poc_game.c)
+target_link_libraries(dxc_poc_game PRIVATE dxc_lib)

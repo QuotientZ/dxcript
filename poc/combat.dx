@@ -1,0 +1,15 @@
+@ Combat helpers imported by main.dx
+
+func roll_damage(int min_dmg, int max_dmg) [
+    return host_rand(min_dmg, max_dmg);
+]
+
+func clamp(int val, int lo, int hi) [
+    if (val < lo) [
+        return lo;
+    ]
+    if (val > hi) [
+        return hi;
+    ]
+    return val;
+]
