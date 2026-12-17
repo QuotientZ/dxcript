@@ -26,8 +26,21 @@ enum class ExprKind : std::uint8_t {
     IntLiteral,
     StringLiteral,
     Identifier,
+    Unary,
+    Binary,
     Call,
     MemberCall
+};
+
+enum class UnaryOp : std::uint8_t {
+    Neg,
+    Not
+};
+
+enum class BinaryOp : std::uint8_t {
+    Add, Sub, Mul, Div, Mod,
+    Eq, Ne, Lt, Le, Gt, Ge,
+    And, Or
 };
 
 struct Expr {
@@ -35,9 +48,7 @@ struct Expr {
     std::size_t line;
     std::size_t column;
 
-    Expr(ExprKind k, std::size_t l, std::size_t c) noexcept
-        : kind(k), line(l), column(c) {
-    }
+    Expr(ExprKind k, std::size_t l, std::size_t c) noexcept : kind(k), line(l), column(c) {}
     virtual ~Expr() = default;
 };
 
@@ -47,24 +58,38 @@ struct IntExpr final : Expr {
     std::string_view value;
 
     IntExpr(std::string_view v, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::IntLiteral, l, c), value(v) {
-    }
+        : Expr(ExprKind::IntLiteral, l, c), value(v) {}
 };
 
 struct StringExpr final : Expr {
     std::string_view value;
 
     StringExpr(std::string_view v, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::StringLiteral, l, c), value(v) {
-    }
+        : Expr(ExprKind::StringLiteral, l, c), value(v) {}
 };
 
 struct IdentExpr final : Expr {
     std::string_view name;
 
     IdentExpr(std::string_view n, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::Identifier, l, c), name(n) {
-    }
+        : Expr(ExprKind::Identifier, l, c), name(n) {}
+};
+
+struct UnaryExpr final : Expr {
+    UnaryOp op;
+    ExprPtr operand;
+
+    UnaryExpr(UnaryOp o, ExprPtr expr, std::size_t l, std::size_t c) noexcept
+        : Expr(ExprKind::Unary, l, c), op(o), operand(std::move(expr)) {}
+};
+
+struct BinaryExpr final : Expr {
+    BinaryOp op;
+    ExprPtr left;
+    ExprPtr right;
+
+    BinaryExpr(BinaryOp o, ExprPtr lhs, ExprPtr rhs, std::size_t l, std::size_t c) noexcept
+        : Expr(ExprKind::Binary, l, c), op(o), left(std::move(lhs)), right(std::move(rhs)) {}
 };
 
 struct CallExpr final : Expr {
@@ -72,8 +97,7 @@ struct CallExpr final : Expr {
     std::vector<ExprPtr> args;
 
     CallExpr(ExprPtr cal, std::vector<ExprPtr> a, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::Call, l, c), callee(std::move(cal)), args(std::move(a)) {
-    }
+        : Expr(ExprKind::Call, l, c), callee(std::move(cal)), args(std::move(a)) {}
 };
 
 struct MemberCallExpr final : Expr {
@@ -81,13 +105,8 @@ struct MemberCallExpr final : Expr {
     std::string_view method;
     std::vector<ExprPtr> args;
 
-    MemberCallExpr(ExprPtr obj, std::string_view m, std::vector<ExprPtr> a,
-                   std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::MemberCall, l, c),
-          object(std::move(obj)),
-          method(m),
-          args(std::move(a)) {
-    }
+    MemberCallExpr(ExprPtr obj, std::string_view m, std::vector<ExprPtr> a, std::size_t l, std::size_t c) noexcept
+        : Expr(ExprKind::MemberCall, l, c), object(std::move(obj)), method(m), args(std::move(a)) {}
 };
 
 enum class StmtKind : std::uint8_t {
@@ -107,9 +126,7 @@ struct Stmt {
     std::size_t line;
     std::size_t column;
 
-    Stmt(StmtKind k, std::size_t l, std::size_t c) noexcept
-        : kind(k), line(l), column(c) {
-    }
+    Stmt(StmtKind k, std::size_t l, std::size_t c) noexcept : kind(k), line(l), column(c) {}
     virtual ~Stmt() = default;
 };
 
@@ -126,8 +143,7 @@ struct ImportStmt final : Stmt {
     std::vector<std::string_view> modules;
 
     ImportStmt(std::vector<std::string_view> mods, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::Import, l, c), modules(std::move(mods)) {
-    }
+        : Stmt(StmtKind::Import, l, c), modules(std::move(mods)) {}
 };
 
 struct VarDeclStmt final : Stmt {
@@ -135,8 +151,7 @@ struct VarDeclStmt final : Stmt {
     std::string_view name;
 
     VarDeclStmt(TypeKind t, std::string_view n, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::VarDecl, l, c), type(t), name(n) {
-    }
+        : Stmt(StmtKind::VarDecl, l, c), type(t), name(n) {}
 };
 
 struct AssignStmt final : Stmt {
@@ -144,8 +159,7 @@ struct AssignStmt final : Stmt {
     ExprPtr value;
 
     AssignStmt(std::string_view n, ExprPtr v, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::Assign, l, c), name(n), value(std::move(v)) {
-    }
+        : Stmt(StmtKind::Assign, l, c), name(n), value(std::move(v)) {}
 };
 
 struct LoopRepeatStmt final : Stmt {
@@ -153,8 +167,7 @@ struct LoopRepeatStmt final : Stmt {
     std::vector<StmtPtr> body;
 
     LoopRepeatStmt(ExprPtr cnt, std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::LoopRepeat, l, c), count(std::move(cnt)), body(std::move(b)) {
-    }
+        : Stmt(StmtKind::LoopRepeat, l, c), count(std::move(cnt)), body(std::move(b)) {}
 };
 
 struct LoopRangeStmt final : Stmt {
@@ -163,14 +176,8 @@ struct LoopRangeStmt final : Stmt {
     ExprPtr end;
     std::vector<StmtPtr> body;
 
-    LoopRangeStmt(std::string_view var, ExprPtr s, ExprPtr e,
-                  std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::LoopRange, l, c),
-          varName(var),
-          start(std::move(s)),
-          end(std::move(e)),
-          body(std::move(b)) {
-    }
+    LoopRangeStmt(std::string_view var, ExprPtr s, ExprPtr e, std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
+        : Stmt(StmtKind::LoopRange, l, c), varName(var), start(std::move(s)), end(std::move(e)), body(std::move(b)) {}
 };
 
 struct FuncDeclStmt final : Stmt {
@@ -178,13 +185,8 @@ struct FuncDeclStmt final : Stmt {
     std::vector<Param> params;
     std::vector<StmtPtr> body;
 
-    FuncDeclStmt(std::string_view n, std::vector<Param> p,
-                 std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::FuncDecl, l, c),
-          name(n),
-          params(std::move(p)),
-          body(std::move(b)) {
-    }
+    FuncDeclStmt(std::string_view n, std::vector<Param> p, std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
+        : Stmt(StmtKind::FuncDecl, l, c), name(n), params(std::move(p)), body(std::move(b)) {}
 };
 
 struct IfStmt final : Stmt {
@@ -193,30 +195,22 @@ struct IfStmt final : Stmt {
     std::vector<StmtPtr> elseBranch;
     bool hasElse = false;
 
-    IfStmt(ExprPtr cond, std::vector<StmtPtr> thenB, std::vector<StmtPtr> elseB,
-           bool hasE, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::If, l, c),
-          condition(std::move(cond)),
-          thenBranch(std::move(thenB)),
-          elseBranch(std::move(elseB)),
-          hasElse(hasE) {
-    }
+    IfStmt(ExprPtr cond, std::vector<StmtPtr> thenB, std::vector<StmtPtr> elseB, bool hasE, std::size_t l, std::size_t c) noexcept
+        : Stmt(StmtKind::If, l, c), condition(std::move(cond)), thenBranch(std::move(thenB)), elseBranch(std::move(elseB)), hasElse(hasE) {}
 };
 
 struct ReturnStmt final : Stmt {
     ExprPtr value;
 
     ReturnStmt(ExprPtr v, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::Return, l, c), value(std::move(v)) {
-    }
+        : Stmt(StmtKind::Return, l, c), value(std::move(v)) {}
 };
 
 struct ExprStmt final : Stmt {
     ExprPtr expr;
 
     ExprStmt(ExprPtr e, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::Expr, l, c), expr(std::move(e)) {
-    }
+        : Stmt(StmtKind::Expr, l, c), expr(std::move(e)) {}
 };
 
 struct Program {

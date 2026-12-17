@@ -32,7 +32,23 @@ enum class TokenType : std::uint8_t {
     Semicolon,
     Equal,
     Dot,
-    Comma
+    Comma,
+
+    Plus,
+    Minus,
+    Star,
+    Slash,
+    Percent,
+    Bang,
+    Less,
+    Greater,
+
+    EqualEqual,
+    BangEqual,
+    LessEqual,
+    GreaterEqual,
+    AmpAmp,
+    PipePipe
 };
 
 struct Token {
@@ -67,6 +83,20 @@ constexpr const char* tokenTypeName(TokenType type) noexcept {
         case TokenType::Equal:         return "EQUAL";
         case TokenType::Dot:           return "DOT";
         case TokenType::Comma:         return "COMMA";
+        case TokenType::Plus:          return "PLUS";
+        case TokenType::Minus:         return "MINUS";
+        case TokenType::Star:          return "STAR";
+        case TokenType::Slash:         return "SLASH";
+        case TokenType::Percent:       return "PERCENT";
+        case TokenType::Bang:          return "BANG";
+        case TokenType::Less:          return "LESS";
+        case TokenType::Greater:       return "GREATER";
+        case TokenType::EqualEqual:    return "EQUAL_EQUAL";
+        case TokenType::BangEqual:     return "BANG_EQUAL";
+        case TokenType::LessEqual:     return "LESS_EQUAL";
+        case TokenType::GreaterEqual:  return "GREATER_EQUAL";
+        case TokenType::AmpAmp:        return "AMP_AMP";
+        case TokenType::PipePipe:      return "PIPE_PIPE";
     }
     return "UNKNOWN";
 }

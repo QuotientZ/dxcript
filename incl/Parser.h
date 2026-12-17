@@ -21,7 +21,7 @@ private:
     bool check(TokenType type) const noexcept { return current_.type == type; }
     bool checkNext(TokenType type) const noexcept { return next_.type == type; }
     Token advance();
-    bool match(TokenType type);
+    bool match(TokenType type) { if (!check(type)) return false; advance(); return true; }
     Token expect(TokenType type, const char* expectedDesc);
     void setError(const Token& tok, const std::string& message);
 
@@ -40,7 +40,10 @@ private:
     std::vector<ExprPtr> parseArgList();
     bool parseType(TypeKind& outType);
 
-    ExprPtr parseExpr();
+    ExprPtr parseExpr() { return parseBinary(1); }
+    ExprPtr parseBinary(int minPrec);
+    ExprPtr parseUnary();
+    ExprPtr parsePostfix();
     ExprPtr parsePrimary();
 
     Lexer& lexer_;

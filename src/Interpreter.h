@@ -24,7 +24,7 @@ private:
     using Scope = std::unordered_map<std::string_view, Value>;
 
     void execBlock(const std::vector<StmtPtr>& stmts);
-    void execScopedBlock(const std::vector<StmtPtr>& stmts);
+    void execScopedBlock(const std::vector<StmtPtr>& stmts) { frames_.back().emplace_back(); execBlock(stmts); frames_.back().pop_back(); }
     void execStmt(const Stmt& stmt);
     void execAssign(const AssignStmt& stmt);
     void execLoopRepeat(const LoopRepeatStmt& stmt);
@@ -33,6 +33,8 @@ private:
     void execReturn(const ReturnStmt& stmt);
 
     Value evalExpr(const Expr& expr);
+    Value evalUnary(const UnaryExpr& expr);
+    Value evalBinary(const BinaryExpr& expr);
     Value evalCall(const CallExpr& expr);
     Value evalMemberCall(const MemberCallExpr& expr);
 

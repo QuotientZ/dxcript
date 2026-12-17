@@ -5,9 +5,7 @@
 
 namespace dx {
 
-Lexer::Lexer(std::string_view source) noexcept
-    : source_(source) {
-}
+Lexer::Lexer(std::string_view source) noexcept : source_(source) {}
 
 void Lexer::reset(std::string_view source) noexcept {
     source_ = source;
@@ -18,21 +16,10 @@ void Lexer::reset(std::string_view source) noexcept {
     lastError_.clear();
 }
 
-bool Lexer::hasError() const noexcept {
-    return hasError_;
-}
-
-const std::string& Lexer::lastError() const noexcept {
-    return lastError_;
-}
-
-bool Lexer::isAtEnd() const noexcept {
-    return index_ >= source_.size();
-}
-
-char Lexer::peek() const noexcept {
-    return isAtEnd() ? '\0' : source_[index_];
-}
+bool Lexer::hasError() const noexcept { return hasError_; }
+const std::string& Lexer::lastError() const noexcept { return lastError_; }
+bool Lexer::isAtEnd() const noexcept { return index_ >= source_.size(); }
+char Lexer::peek() const noexcept { return isAtEnd() ? '\0' : source_[index_]; }
 
 char Lexer::advance() noexcept {
     const char c = source_[index_++];
@@ -68,12 +55,7 @@ void Lexer::skipWhitespaceAndComments() noexcept {
 Token Lexer::makeError(std::size_t startIndex, std::size_t startLine, std::size_t startCol, const char* message) {
     hasError_ = true;
     lastError_ = std::to_string(startLine) + ":" + std::to_string(startCol) + ": " + message;
-    return Token{
-        TokenType::Invalid,
-        source_.substr(startIndex, index_ - startIndex),
-        startLine,
-        startCol
-    };
+    return Token{TokenType::Invalid, source_.substr(startIndex, index_ - startIndex), startLine, startCol};
 }
 
 Token Lexer::lexString() {
@@ -90,12 +72,7 @@ Token Lexer::lexString() {
             if (badEscape) {
                 return makeError(startIndex, startLine, startCol, "Unknown escape sequence in string literal");
             }
-            return Token{
-                TokenType::StringLiteral,
-                source_.substr(startIndex, index_ - startIndex),
-                startLine,
-                startCol
-            };
+            return Token{TokenType::StringLiteral, source_.substr(startIndex, index_ - startIndex), startLine, startCol};
         }
         if (c == '\n' || c == '\r') {
             return makeError(startIndex, startLine, startCol, "Unterminated string literal");
@@ -113,7 +90,6 @@ Token Lexer::lexString() {
             advance();
         }
     }
-
     return makeError(startIndex, startLine, startCol, "Unterminated string literal");
 }
 
@@ -124,12 +100,7 @@ Token Lexer::lexNumber() noexcept {
     while (!isAtEnd() && isDigit(peek())) {
         advance();
     }
-    return Token{
-        TokenType::IntLiteral,
-        source_.substr(startIndex, index_ - startIndex),
-        startLine,
-        startCol
-    };
+    return Token{TokenType::IntLiteral, source_.substr(startIndex, index_ - startIndex), startLine, startCol};
 }
 
 Token Lexer::lexIdentifierOrKeyword() noexcept {
@@ -173,27 +144,45 @@ Token Lexer::nextToken() {
         case ')': type = TokenType::RParen; break;
         case ':': type = TokenType::Colon; break;
         case ';': type = TokenType::Semicolon; break;
-        case '=': type = TokenType::Equal; break;
         case '.': type = TokenType::Dot; break;
         case ',': type = TokenType::Comma; break;
+        case '+': type = TokenType::Plus; break;
+        case '-': type = TokenType::Minus; break;
+        case '*': type = TokenType::Star; break;
+        case '/': type = TokenType::Slash; break;
+        case '%': type = TokenType::Percent; break;
+        case '=':
+            if (peek() == '=') { advance(); type = TokenType::EqualEqual; }
+            else { type = TokenType::Equal; }
+            break;
+        case '!':
+            if (peek() == '=') { advance(); type = TokenType::BangEqual; }
+            else { type = TokenType::Bang; }
+            break;
+        case '<':
+            if (peek() == '=') { advance(); type = TokenType::LessEqual; }
+            else { type = TokenType::Less; }
+            break;
+        case '>':
+            if (peek() == '=') { advance(); type = TokenType::GreaterEqual; }
+            else { type = TokenType::Greater; }
+            break;
+        case '&':
+            if (peek() == '&') { advance(); type = TokenType::AmpAmp; break; }
+            return makeError(startIndex, startLine, startCol, "Unexpected character");
+        case '|':
+            if (peek() == '|') { advance(); type = TokenType::PipePipe; break; }
+            return makeError(startIndex, startLine, startCol, "Unexpected character");
         default:
             return makeError(startIndex, startLine, startCol, "Unexpected character");
     }
 
-    return Token{type, source_.substr(startIndex, 1), startLine, startCol};
+    return Token{type, source_.substr(startIndex, index_ - startIndex), startLine, startCol};
 }
 
-bool Lexer::isDigit(char c) noexcept {
-    return c >= '0' && c <= '9';
-}
-
-bool Lexer::isIdentStart(char c) noexcept {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
-}
-
-bool Lexer::isIdentContinue(char c) noexcept {
-    return isIdentStart(c) || isDigit(c);
-}
+bool Lexer::isDigit(char c) noexcept { return c >= '0' && c <= '9'; }
+bool Lexer::isIdentStart(char c) noexcept { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+bool Lexer::isIdentContinue(char c) noexcept { return isIdentStart(c) || isDigit(c); }
 
 TokenType Lexer::keywordOrIdent(std::string_view lexeme) noexcept {
     if (lexeme == "util")   return TokenType::KwUtil;
@@ -216,28 +205,17 @@ struct dx_context {
 
 extern "C" {
 
-dx_context* dx_create(void) {
-    return new (std::nothrow) dx_context();
-}
-
-void dx_destroy(dx_context* ctx) {
-    delete ctx;
-}
+dx_context* dx_create(void) { return new (std::nothrow) dx_context(); }
+void dx_destroy(dx_context* ctx) { delete ctx; }
 
 void dx_lex_begin(dx_context* ctx, const char* source, size_t length) {
-    if (!ctx) {
-        return;
-    }
-    const std::string_view view = (source && length > 0)
-        ? std::string_view(source, length)
-        : std::string_view{};
+    if (!ctx) return;
+    const std::string_view view = (source && length > 0) ? std::string_view(source, length) : std::string_view{};
     ctx->lexer.reset(view);
 }
 
 int dx_lex_next(dx_context* ctx, dx_token* out_token) {
-    if (!ctx || !out_token) {
-        return -1;
-    }
+    if (!ctx || !out_token) return -1;
     const dx::Token tok = ctx->lexer.nextToken();
     out_token->type = static_cast<dx_token_type>(tok.type);
     out_token->lexeme = tok.lexeme.data();
@@ -247,19 +225,8 @@ int dx_lex_next(dx_context* ctx, dx_token* out_token) {
     return tok.type == dx::TokenType::EndOfFile ? 0 : 1;
 }
 
-int dx_lex_has_error(const dx_context* ctx) {
-    return (ctx && ctx->lexer.hasError()) ? 1 : 0;
-}
-
-const char* dx_lex_error(const dx_context* ctx) {
-    if (!ctx || !ctx->lexer.hasError()) {
-        return "";
-    }
-    return ctx->lexer.lastError().c_str();
-}
-
-const char* dx_token_type_name(dx_token_type type) {
-    return dx::tokenTypeName(static_cast<dx::TokenType>(type));
-}
+int dx_lex_has_error(const dx_context* ctx) { return (ctx && ctx->lexer.hasError()) ? 1 : 0; }
+const char* dx_lex_error(const dx_context* ctx) { return (ctx && ctx->lexer.hasError()) ? ctx->lexer.lastError().c_str() : ""; }
+const char* dx_token_type_name(dx_token_type type) { return dx::tokenTypeName(static_cast<dx::TokenType>(type)); }
 
 } // extern "C"
