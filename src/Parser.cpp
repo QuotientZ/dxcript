@@ -240,7 +240,7 @@ ExprPtr Parser::parsePrimary() {
         advance();
         ExprPtr inner = parseExpr();
         if (!hasError_) expect(TokenType::RParen, "')'");
-        return hasError_ ? nullptr : inner;
+        return hasError_ ? nullptr : std::move(inner);
     }
     setError(tok, std::string("expected expression, found ") + tokenTypeName(tok.type));
     return nullptr;

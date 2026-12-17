@@ -1,0 +1,25 @@
+@ v0.2 sanity check
+int a;
+int b;
+a = 10;
+b = 3;
+
+out(a + b);        @ 13
+out(a - b * 2);    @ 4  (precedence check)
+out(a / b);        @ 3  (int division)
+out(a % b);        @ 1
+out(-b);           @ -3
+
+str s;
+s = "DX" + "cript";
+out(s);            @ DXcript
+
+out(a == 10 && b < 5);  @ true
+out(a != 10 || b == 3); @ true
+out(!false);            @ true
+
+loop i: 0 to 5 [
+    if (i % 2 == 0) [
+        out(i);
+    ]
+]
