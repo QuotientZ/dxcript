@@ -35,8 +35,25 @@ typedef enum dx_token_type {
     DX_TOK_SEMICOLON,
     DX_TOK_EQUAL,
     DX_TOK_DOT,
-    DX_TOK_COMMA
+    DX_TOK_COMMA,
+
+    DX_TOK_PLUS,
+    DX_TOK_MINUS,
+    DX_TOK_STAR,
+    DX_TOK_SLASH,
+    DX_TOK_PERCENT,
+    DX_TOK_BANG,
+    DX_TOK_LESS,
+    DX_TOK_GREATER,
+
+    DX_TOK_EQUAL_EQUAL,
+    DX_TOK_BANG_EQUAL,
+    DX_TOK_LESS_EQUAL,
+    DX_TOK_GREATER_EQUAL,
+    DX_TOK_AMP_AMP,
+    DX_TOK_PIPE_PIPE
 } dx_token_type;
+
 
 typedef struct dx_token {
     dx_token_type type;

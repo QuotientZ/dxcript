@@ -149,10 +149,12 @@ struct ImportStmt final : Stmt {
 struct VarDeclStmt final : Stmt {
     TypeKind type;
     std::string_view name;
+    ExprPtr initializer;
 
-    VarDeclStmt(TypeKind t, std::string_view n, std::size_t l, std::size_t c) noexcept
-        : Stmt(StmtKind::VarDecl, l, c), type(t), name(n) {}
+    VarDeclStmt(TypeKind t, std::string_view n, ExprPtr init, std::size_t l, std::size_t c) noexcept
+        : Stmt(StmtKind::VarDecl, l, c), type(t), name(n), initializer(std::move(init)) {}
 };
+
 
 struct AssignStmt final : Stmt {
     std::string_view name;

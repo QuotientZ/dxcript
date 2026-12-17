@@ -90,9 +90,12 @@ StmtPtr Parser::parseVarDecl() {
     TypeKind type = TypeKind::Str;
     if (!parseType(type)) return nullptr;
     const Token name = expect(TokenType::Identifier, "variable name");
+    ExprPtr init = nullptr;
+    if (!hasError_ && match(TokenType::Equal)) init = parseExpr();
     expect(TokenType::Semicolon, "';'");
-    return hasError_ ? nullptr : std::make_unique<VarDeclStmt>(type, name.lexeme, start.line, start.column);
+    return hasError_ ? nullptr : std::make_unique<VarDeclStmt>(type, name.lexeme, std::move(init), start.line, start.column);
 }
+
 
 StmtPtr Parser::parseAssign() {
     const Token name = expect(TokenType::Identifier, "identifier");

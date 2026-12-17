@@ -56,11 +56,21 @@ void Interpreter::execBlock(const std::vector<StmtPtr>& stmts) {
 void Interpreter::execStmt(const Stmt& stmt) {
     switch (stmt.kind) {
         case StmtKind::Import: break;
-        case StmtKind::VarDecl: {
+                case StmtKind::VarDecl: {
             const auto& v = static_cast<const VarDeclStmt&>(stmt);
-            frames_.back().back()[v.name] = (v.type == TypeKind::Int) ? Value::fromInt(0) : Value::fromStr("");
+            Value val = (v.type == TypeKind::Int) ? Value::fromInt(0) : Value::fromStr("");
+            if (v.initializer) {
+                val = evalExpr(*v.initializer);
+                if (hasError_) break;
+                if (!matchesType(v.type, val)) {
+                    fail(v.line, v.column, std::string("type mismatch initializing ") + typeKindName(v.type) + " with " + val.typeName());
+                    break;
+                }
+            }
+            frames_.back().back()[v.name] = std::move(val);
             break;
         }
+
         case StmtKind::Assign: execAssign(static_cast<const AssignStmt&>(stmt)); break;
         case StmtKind::LoopRepeat: execLoopRepeat(static_cast<const LoopRepeatStmt&>(stmt)); break;
         case StmtKind::LoopRange: execLoopRange(static_cast<const LoopRangeStmt&>(stmt)); break;
@@ -231,18 +241,14 @@ Value Interpreter::evalMemberCall(const MemberCallExpr& expr) {
     const Value arg = evalExpr(*expr.args[0]);
     if (hasError_) return Value::none();
     if (!arg.isStr()) return fail(expr.line, expr.column, "string method argument must be str");
-    Value temp; Value* target = nullptr;
-    if (expr.object->kind == ExprKind::Identifier) {
-        const auto& id = static_cast<const IdentExpr&>(*expr.object);
-        target = findVar(id.name);
-        if (!target) return fail(expr.line, expr.column, "undefined variable '" + std::string(id.name) + "'");
-    } else {
-        temp = evalExpr(*expr.object); if (hasError_) return Value::none(); target = &temp;
-    }
-    if (!target->isStr()) return fail(expr.line, expr.column, "method '" + std::string(expr.method) + "' receiver must be str");
-    if (expr.method == "contains") return Value::fromBool(target->asStr().find(arg.asStr()) != std::string::npos);
-    stripOccurrences(target->asStr(), arg.asStr());
-    return Value::fromStr(target->asStr());
+    const Value target = evalExpr(*expr.object);
+    if (hasError_) return Value::none();
+    if (!target.isStr()) return fail(expr.line, expr.column, "method '" + std::string(expr.method) + "' receiver must be str");
+    if (expr.method == "contains") return Value::fromBool(target.asStr().find(arg.asStr()) != std::string::npos);
+    std::string out = target.asStr();
+    stripOccurrences(out, arg.asStr());
+    return Value::fromStr(std::move(out));
 }
+
 
 } // namespace dx
