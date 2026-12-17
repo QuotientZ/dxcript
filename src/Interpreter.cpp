@@ -59,7 +59,7 @@ void Interpreter::execBlock(const std::vector<StmtPtr>& stmts) {
 
 void Interpreter::execStmt(const Stmt& stmt) {
     switch (stmt.kind) {
-        case StmtKind::Import: break;
+        case StmtKind::Import: execImport(static_cast<const ImportStmt&>(stmt)); break;
         case StmtKind::VarDecl: {
             const auto& v = static_cast<const VarDeclStmt&>(stmt);
             Value val;
@@ -82,6 +82,7 @@ void Interpreter::execStmt(const Stmt& stmt) {
         case StmtKind::Assign: execAssign(static_cast<const AssignStmt&>(stmt)); break;
         case StmtKind::LoopRepeat: execLoopRepeat(static_cast<const LoopRepeatStmt&>(stmt)); break;
         case StmtKind::LoopRange: execLoopRange(static_cast<const LoopRangeStmt&>(stmt)); break;
+        case StmtKind::While: execWhile(static_cast<const WhileStmt&>(stmt)); break;
         case StmtKind::FuncDecl: {
             const auto& fn = static_cast<const FuncDeclStmt&>(stmt);
             functions_[fn.name] = &fn;
@@ -158,6 +159,27 @@ void Interpreter::execLoopRange(const LoopRangeStmt& stmt) {
     frames_.back().pop_back();
 }
 
+void Interpreter::execWhile(const WhileStmt& stmt) {
+    ++loopDepth_;
+    while (true) {
+        const Value cond = evalExpr(*stmt.condition);
+        if (hasError_) break;
+        if (!cond.isBool()) {
+            fail(stmt.line, stmt.column, "while condition must evaluate to bool");
+            break;
+        }
+        if (!cond.asBool()) break;
+        execScopedBlock(stmt.body);
+        if (continuing_) continuing_ = false;
+        if (breaking_) {
+            breaking_ = false;
+            break;
+        }
+        if (hasError_ || returning_) break;
+    }
+    --loopDepth_;
+}
+
 void Interpreter::execIf(const IfStmt& stmt) {
     const Value cond = evalExpr(*stmt.condition);
     if (hasError_) return;
@@ -172,6 +194,11 @@ void Interpreter::execIf(const IfStmt& stmt) {
 void Interpreter::execReturn(const ReturnStmt& stmt) {
     if (frames_.size() <= 1) {
         fail(stmt.line, stmt.column, "'return' outside of function");
+        return;
+    }
+    if (!stmt.value) {
+        returnValue_ = Value::none();
+        returning_ = true;
         return;
     }
     Value val = evalExpr(*stmt.value);

@@ -30,6 +30,7 @@ private:
     StmtPtr parseVarDecl();
     StmtPtr parseAssign();
     StmtPtr parseLoop();
+    StmtPtr parseWhile();
     StmtPtr parseFuncDecl();
     StmtPtr parseIf();
     StmtPtr parseReturn();

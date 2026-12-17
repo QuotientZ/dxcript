@@ -1,0 +1,81 @@
+@ DXcript v0.4.0 Feature Test
+
+@ 1. File imports via util [ ... ] + duplicate import deduplication
+util [ math_utils ]
+util [ math_utils ]
+
+out(MATH_LOADS);                        @ expect 1
+out(square(7));                         @ expect 49
+out(clamp(15, 0, 10));                  @ expect 10
+out(clamp(-3, 0, 10));                  @ expect 0
+out(fact(5));                           @ expect 120
+
+@ 2. while loops with break, continue, zero-iteration, and nesting
+bool ranFalse = false;
+while (false) [
+    ranFalse = true;
+]
+out(ranFalse);                          @ expect false
+
+int i = 0;
+int wSum = 0;
+while (i < 12) [
+    i = i + 1;
+    if (i % 3 == 0) [
+        continue;
+    ]
+    if (i == 10) [
+        break;
+    ]
+    wSum = wSum + i;
+]
+out(wSum);                              @ expect 27
+out(i);                                 @ expect 10
+
+int nwSum = 0;
+int row = 1;
+while (row <= 3) [
+    int col = 0;
+    while (col < 4) [
+        col = col + 1;
+        if (col == 2) [
+            continue;
+        ]
+        if (col == 4) [
+            break;
+        ]
+        nwSum = nwSum + row * 10 + col;
+    ]
+    row = row + 1;
+]
+out(nwSum);                             @ expect 132
+
+@ 3. Bare return; early exit in a void function
+int voidAccum = 0;
+func addUntilLimit(int limit) [
+    if (limit <= 0) [
+        return;
+    ]
+    int k = 1;
+    while (k <= 10) [
+        if (k > limit) [
+            return;
+        ]
+        voidAccum = voidAccum + k;
+        k = k + 1;
+    ]
+    voidAccum = voidAccum + 1000;
+]
+
+addUntilLimit(0);
+addUntilLimit(4);
+out(voidAccum);                         @ expect 10
+
+@ 4. .len() string method on literals, variables, concatenations, and chains
+out("DXcript".len());                   @ expect 7
+out("".len());                          @ expect 0
+str greeting = "hello";
+out(greeting.len());                    @ expect 5
+out((greeting + " world!").len());      @ expect 12
+out(greeting.strip("l").len());         @ expect 3
+out(str(12345).len());                  @ expect 5

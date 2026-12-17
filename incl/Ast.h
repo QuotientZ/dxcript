@@ -59,30 +59,22 @@ using ExprPtr = std::unique_ptr<Expr>;
 
 struct IntExpr final : Expr {
     std::string_view value;
-
-    IntExpr(std::string_view v, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::IntLiteral, l, c), value(v) {}
+    IntExpr(std::string_view v, std::size_t l, std::size_t c) noexcept : Expr(ExprKind::IntLiteral, l, c), value(v) {}
 };
 
 struct StringExpr final : Expr {
     std::string_view value;
-
-    StringExpr(std::string_view v, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::StringLiteral, l, c), value(v) {}
+    StringExpr(std::string_view v, std::size_t l, std::size_t c) noexcept : Expr(ExprKind::StringLiteral, l, c), value(v) {}
 };
 
 struct BoolExpr final : Expr {
     bool value;
-
-    BoolExpr(bool v, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::BoolLiteral, l, c), value(v) {}
+    BoolExpr(bool v, std::size_t l, std::size_t c) noexcept : Expr(ExprKind::BoolLiteral, l, c), value(v) {}
 };
 
 struct IdentExpr final : Expr {
     std::string_view name;
-
-    IdentExpr(std::string_view n, std::size_t l, std::size_t c) noexcept
-        : Expr(ExprKind::Identifier, l, c), name(n) {}
+    IdentExpr(std::string_view n, std::size_t l, std::size_t c) noexcept : Expr(ExprKind::Identifier, l, c), name(n) {}
 };
 
 struct UnaryExpr final : Expr {
@@ -125,6 +117,7 @@ enum class StmtKind : std::uint8_t {
     Assign,
     LoopRepeat,
     LoopRange,
+    While,
     FuncDecl,
     If,
     Return,
@@ -191,6 +184,14 @@ struct LoopRangeStmt final : Stmt {
 
     LoopRangeStmt(std::string_view var, ExprPtr s, ExprPtr e, std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
         : Stmt(StmtKind::LoopRange, l, c), varName(var), start(std::move(s)), end(std::move(e)), body(std::move(b)) {}
+};
+
+struct WhileStmt final : Stmt {
+    ExprPtr condition;
+    std::vector<StmtPtr> body;
+
+    WhileStmt(ExprPtr cond, std::vector<StmtPtr> b, std::size_t l, std::size_t c) noexcept
+        : Stmt(StmtKind::While, l, c), condition(std::move(cond)), body(std::move(b)) {}
 };
 
 struct FuncDeclStmt final : Stmt {

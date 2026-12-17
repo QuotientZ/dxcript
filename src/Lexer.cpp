@@ -192,6 +192,7 @@ TokenType Lexer::keywordOrIdent(std::string_view lexeme) noexcept {
     if (lexeme == "true")     return TokenType::KwTrue;
     if (lexeme == "false")    return TokenType::KwFalse;
     if (lexeme == "loop")     return TokenType::KwLoop;
+    if (lexeme == "while")    return TokenType::KwWhile;
     if (lexeme == "to")       return TokenType::KwTo;
     if (lexeme == "break")    return TokenType::KwBreak;
     if (lexeme == "continue") return TokenType::KwContinue;
@@ -202,6 +203,7 @@ TokenType Lexer::keywordOrIdent(std::string_view lexeme) noexcept {
     return TokenType::Identifier;
 }
 
+static_assert(static_cast<int>(TokenType::KwWhile) == static_cast<int>(DX_TOK_KW_WHILE));
 static_assert(static_cast<int>(TokenType::KwReturn) == static_cast<int>(DX_TOK_KW_RETURN));
 static_assert(static_cast<int>(TokenType::PipePipe) == static_cast<int>(DX_TOK_PIPE_PIPE));
 

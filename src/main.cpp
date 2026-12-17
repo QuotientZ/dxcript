@@ -1,6 +1,7 @@
 #include "Interpreter.h"
 #include "Parser.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -35,7 +36,18 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    dx::Interpreter interpreter;
+    std::error_code ec;
+    const std::filesystem::path rawScriptPath(argv[1]);
+    const std::filesystem::path canonScript = std::filesystem::weakly_canonical(rawScriptPath, ec);
+    const std::filesystem::path scriptPath = ec ? rawScriptPath : canonScript;
+    std::filesystem::path baseDir = scriptPath.parent_path();
+    if (baseDir.empty()) {
+        std::error_code cwdEc;
+        baseDir = std::filesystem::current_path(cwdEc);
+    }
+
+    dx::Interpreter interpreter(baseDir);
+    interpreter.markLoaded(scriptPath);
     if (!interpreter.execute(program)) {
         std::cerr << "Runtime error: " << interpreter.error() << '\n';
         return 1;

@@ -51,6 +51,7 @@ StmtPtr Parser::parseStatement() {
         return parseVarDecl();
     }
     if (check(TokenType::KwLoop)) return parseLoop();
+    if (check(TokenType::KwWhile)) return parseWhile();
     if (check(TokenType::KwFunc)) return parseFuncDecl();
     if (check(TokenType::KwIf)) return parseIf();
     if (check(TokenType::KwReturn)) return parseReturn();
@@ -115,6 +116,15 @@ StmtPtr Parser::parseLoop() {
     return hasError_ ? nullptr : std::make_unique<LoopRepeatStmt>(std::move(count), std::move(body), kw.line, kw.column);
 }
 
+StmtPtr Parser::parseWhile() {
+    const Token kw = expect(TokenType::KwWhile, "'while'");
+    expect(TokenType::LParen, "'('");
+    ExprPtr cond = parseExpr();
+    expect(TokenType::RParen, "')'");
+    std::vector<StmtPtr> body = parseBlock();
+    return hasError_ ? nullptr : std::make_unique<WhileStmt>(std::move(cond), std::move(body), kw.line, kw.column);
+}
+
 StmtPtr Parser::parseFuncDecl() {
     const Token kw = expect(TokenType::KwFunc, "'func'");
     const Token name = expect(TokenType::Identifier, "function name");
@@ -142,7 +152,8 @@ StmtPtr Parser::parseIf() {
 
 StmtPtr Parser::parseReturn() {
     const Token kw = expect(TokenType::KwReturn, "'return'");
-    ExprPtr val = parseExpr();
+    ExprPtr val = nullptr;
+    if (!hasError_ && !check(TokenType::Semicolon)) val = parseExpr();
     expect(TokenType::Semicolon, "';'");
     return hasError_ ? nullptr : std::make_unique<ReturnStmt>(std::move(val), kw.line, kw.column);
 }

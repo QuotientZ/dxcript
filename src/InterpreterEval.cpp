@@ -199,7 +199,16 @@ Value Interpreter::evalCall(const CallExpr& expr) {
 }
 
 Value Interpreter::evalMemberCall(const MemberCallExpr& expr) {
-    if (expr.method != "contains" && expr.method != "strip") return fail(expr.line, expr.column, "unknown method '" + std::string(expr.method) + "'");
+    if (expr.method == "len") {
+        if (!expr.args.empty()) return fail(expr.line, expr.column, "method 'len' expects 0 arguments");
+        const Value target = evalExpr(*expr.object);
+        if (hasError_) return Value::none();
+        if (!target.isStr()) return fail(expr.line, expr.column, "method 'len' receiver must be str");
+        return Value::fromInt(static_cast<std::int64_t>(target.asStr().size()));
+    }
+    if (expr.method != "contains" && expr.method != "strip") {
+        return fail(expr.line, expr.column, "unknown method '" + std::string(expr.method) + "'");
+    }
     if (expr.args.size() != 1) return fail(expr.line, expr.column, "method '" + std::string(expr.method) + "' expects 1 argument");
     const Value arg = evalExpr(*expr.args[0]);
     if (hasError_) return Value::none();

@@ -7,6 +7,7 @@ add_executable(dxc
     src/ParserExpr.cpp
     src/Interpreter.cpp
     src/InterpreterEval.cpp
+    src/InterpreterModules.cpp
     src/main.cpp
 )
 

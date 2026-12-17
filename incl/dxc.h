@@ -20,6 +20,7 @@ typedef enum dx_token_type {
     DX_TOK_KW_TRUE,
     DX_TOK_KW_FALSE,
     DX_TOK_KW_LOOP,
+    DX_TOK_KW_WHILE,
     DX_TOK_KW_TO,
     DX_TOK_KW_BREAK,
     DX_TOK_KW_CONTINUE,

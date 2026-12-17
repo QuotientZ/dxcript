@@ -1,0 +1,28 @@
+@ Helper math module for DXcript v0.4.0
+
+int MATH_LOADS = 0;
+MATH_LOADS = MATH_LOADS + 1;
+
+func square(int n) [
+    return n * n;
+]
+
+func clamp(int val, int lo, int hi) [
+    if (val < lo) [
+        return lo;
+    ]
+    if (val > hi) [
+        return hi;
+    ]
+    return val;
+]
+
+func fact(int n) [
+    int acc = 1;
+    int cur = n;
+    while (cur > 1) [
+        acc = acc * cur;
+        cur = cur - 1;
+    ]
+    return acc;
+]
