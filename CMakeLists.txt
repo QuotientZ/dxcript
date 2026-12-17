@@ -4,7 +4,9 @@ project(dxc LANGUAGES CXX)
 add_executable(dxc
     src/Lexer.cpp
     src/Parser.cpp
+    src/ParserExpr.cpp
     src/Interpreter.cpp
+    src/InterpreterEval.cpp
     src/main.cpp
 )
 

@@ -1,0 +1,18 @@
+@ Optional initialization on declaration
+int x = 10;
+int y = x * 2 + 5;
+str s = "hello world";
+out(y);
+out(s);
+
+@ Default initialization still works
+int z;
+out(z);
+
+@ Pure strip() - should NOT mutate s
+str cleaned = s.strip("l");
+out(cleaned);
+out(s);
+
+@ Type mismatch check (uncomment to verify runtime error)
+int bad = "oops";

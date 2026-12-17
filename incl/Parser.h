@@ -33,6 +33,8 @@ private:
     StmtPtr parseFuncDecl();
     StmtPtr parseIf();
     StmtPtr parseReturn();
+    StmtPtr parseBreak();
+    StmtPtr parseContinue();
     StmtPtr parseExprStmt();
 
     std::vector<StmtPtr> parseBlock();

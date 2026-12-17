@@ -185,17 +185,25 @@ bool Lexer::isIdentStart(char c) noexcept { return (c >= 'a' && c <= 'z') || (c 
 bool Lexer::isIdentContinue(char c) noexcept { return isIdentStart(c) || isDigit(c); }
 
 TokenType Lexer::keywordOrIdent(std::string_view lexeme) noexcept {
-    if (lexeme == "util")   return TokenType::KwUtil;
-    if (lexeme == "str")    return TokenType::KwStr;
-    if (lexeme == "int")    return TokenType::KwInt;
-    if (lexeme == "loop")   return TokenType::KwLoop;
-    if (lexeme == "to")     return TokenType::KwTo;
-    if (lexeme == "func")   return TokenType::KwFunc;
-    if (lexeme == "if")     return TokenType::KwIf;
-    if (lexeme == "else")   return TokenType::KwElse;
-    if (lexeme == "return") return TokenType::KwReturn;
+    if (lexeme == "util")     return TokenType::KwUtil;
+    if (lexeme == "str")      return TokenType::KwStr;
+    if (lexeme == "int")      return TokenType::KwInt;
+    if (lexeme == "bool")     return TokenType::KwBool;
+    if (lexeme == "true")     return TokenType::KwTrue;
+    if (lexeme == "false")    return TokenType::KwFalse;
+    if (lexeme == "loop")     return TokenType::KwLoop;
+    if (lexeme == "to")       return TokenType::KwTo;
+    if (lexeme == "break")    return TokenType::KwBreak;
+    if (lexeme == "continue") return TokenType::KwContinue;
+    if (lexeme == "func")     return TokenType::KwFunc;
+    if (lexeme == "if")       return TokenType::KwIf;
+    if (lexeme == "else")     return TokenType::KwElse;
+    if (lexeme == "return")   return TokenType::KwReturn;
     return TokenType::Identifier;
 }
+
+static_assert(static_cast<int>(TokenType::KwReturn) == static_cast<int>(DX_TOK_KW_RETURN));
+static_assert(static_cast<int>(TokenType::PipePipe) == static_cast<int>(DX_TOK_PIPE_PIPE));
 
 } // namespace dx
 

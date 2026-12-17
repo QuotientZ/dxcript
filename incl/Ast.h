@@ -11,13 +11,15 @@ namespace dx {
 
 enum class TypeKind : std::uint8_t {
     Str,
-    Int
+    Int,
+    Bool
 };
 
 constexpr const char* typeKindName(TypeKind kind) noexcept {
     switch (kind) {
-        case TypeKind::Str: return "str";
-        case TypeKind::Int: return "int";
+        case TypeKind::Str:  return "str";
+        case TypeKind::Int:  return "int";
+        case TypeKind::Bool: return "bool";
     }
     return "unknown";
 }
@@ -25,6 +27,7 @@ constexpr const char* typeKindName(TypeKind kind) noexcept {
 enum class ExprKind : std::uint8_t {
     IntLiteral,
     StringLiteral,
+    BoolLiteral,
     Identifier,
     Unary,
     Binary,
@@ -66,6 +69,13 @@ struct StringExpr final : Expr {
 
     StringExpr(std::string_view v, std::size_t l, std::size_t c) noexcept
         : Expr(ExprKind::StringLiteral, l, c), value(v) {}
+};
+
+struct BoolExpr final : Expr {
+    bool value;
+
+    BoolExpr(bool v, std::size_t l, std::size_t c) noexcept
+        : Expr(ExprKind::BoolLiteral, l, c), value(v) {}
 };
 
 struct IdentExpr final : Expr {
@@ -118,6 +128,8 @@ enum class StmtKind : std::uint8_t {
     FuncDecl,
     If,
     Return,
+    Break,
+    Continue,
     Expr
 };
 
@@ -154,7 +166,6 @@ struct VarDeclStmt final : Stmt {
     VarDeclStmt(TypeKind t, std::string_view n, ExprPtr init, std::size_t l, std::size_t c) noexcept
         : Stmt(StmtKind::VarDecl, l, c), type(t), name(n), initializer(std::move(init)) {}
 };
-
 
 struct AssignStmt final : Stmt {
     std::string_view name;
@@ -206,6 +217,14 @@ struct ReturnStmt final : Stmt {
 
     ReturnStmt(ExprPtr v, std::size_t l, std::size_t c) noexcept
         : Stmt(StmtKind::Return, l, c), value(std::move(v)) {}
+};
+
+struct BreakStmt final : Stmt {
+    BreakStmt(std::size_t l, std::size_t c) noexcept : Stmt(StmtKind::Break, l, c) {}
+};
+
+struct ContinueStmt final : Stmt {
+    ContinueStmt(std::size_t l, std::size_t c) noexcept : Stmt(StmtKind::Continue, l, c) {}
 };
 
 struct ExprStmt final : Stmt {

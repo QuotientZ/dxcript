@@ -13,8 +13,13 @@ enum class TokenType : std::uint8_t {
     KwUtil,
     KwStr,
     KwInt,
+    KwBool,
+    KwTrue,
+    KwFalse,
     KwLoop,
     KwTo,
+    KwBreak,
+    KwContinue,
     KwFunc,
     KwIf,
     KwElse,
@@ -65,8 +70,13 @@ constexpr const char* tokenTypeName(TokenType type) noexcept {
         case TokenType::KwUtil:        return "KW_UTIL";
         case TokenType::KwStr:         return "KW_STR";
         case TokenType::KwInt:         return "KW_INT";
+        case TokenType::KwBool:        return "KW_BOOL";
+        case TokenType::KwTrue:        return "KW_TRUE";
+        case TokenType::KwFalse:       return "KW_FALSE";
         case TokenType::KwLoop:        return "KW_LOOP";
         case TokenType::KwTo:          return "KW_TO";
+        case TokenType::KwBreak:       return "KW_BREAK";
+        case TokenType::KwContinue:    return "KW_CONTINUE";
         case TokenType::KwFunc:        return "KW_FUNC";
         case TokenType::KwIf:          return "KW_IF";
         case TokenType::KwElse:        return "KW_ELSE";

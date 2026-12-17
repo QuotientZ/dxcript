@@ -1,0 +1,140 @@
+@ DXcript v0.3.0 Completeness Test
+
+@ 1. First-class bool declarations, defaults, assignments, and operators
+bool defFlag;
+out(defFlag);                       @ expect false
+bool ok = true;
+out(ok);                            @ expect true
+ok = !ok;
+out(ok);                            @ expect false
+out(ok == false && true);           @ expect true
+out(true != false);                 @ expect true
+
+@ 2. bool parameters and return values
+func xorBool(bool a, bool b) [
+    return (a || b) && !(a && b);
+]
+
+func isEven(int n) [
+    return n % 2 == 0;
+]
+
+bool ev = isEven(42);
+out(ev);                            @ expect true
+out(isEven(7));                     @ expect false
+out(xorBool(true, false));          @ expect true
+out(xorBool(true, true));           @ expect false
+
+@ 3. Built-in str() and int() conversions
+str sInt = str(123);
+str sNeg = str(-45);
+str sTrue = str(true);
+str sFalse = str(false);
+str sSame = str("dx");
+out(sInt + "|" + sNeg + "|" + sTrue + "|" + sFalse + "|" + sSame); @ expect 123|-45|true|false|dx
+
+int n1 = int("42");
+int n2 = int("-17");
+int n3 = int(99);
+int n4 = int(" +8 ");
+out(n1 + n2 + n3 + n4);             @ expect 132
+out(str(int("100") + 23).contains("123")); @ expect true
+
+@ Standalone built-in conversion call statements
+str(1);
+int("2");
+
+@ 4. break and continue in repeat loop
+int repIdx = 0;
+int repSum = 0;
+loop 10 [
+    repIdx = repIdx + 1;
+    if (repIdx % 2 == 0) [
+        continue;
+    ]
+    if (repIdx > 7) [
+        break;
+    ]
+    repSum = repSum + repIdx;
+]
+out(repSum);                        @ expect 16
+out(repIdx);                        @ expect 9
+
+@ 5. break and continue in upward and downward range loops
+int rangeSum = 0;
+loop i: 1 to 10 [
+    if (i % 3 == 0) [
+        continue;
+    ]
+    if (i == 8) [
+        break;
+    ]
+    rangeSum = rangeSum + i;
+]
+out(rangeSum);                      @ expect 19
+
+int downSum = 0;
+loop i: 6 to 1 [
+    if (i == 4) [
+        continue;
+    ]
+    if (i == 1) [
+        continue;
+    ]
+    downSum = downSum + i;
+]
+out(downSum);                       @ expect 16
+
+@ 6. Nested loops (range-in-range and repeat-in-range)
+int nestedSum = 0;
+loop i: 1 to 4 [
+    if (i == 4) [
+        break;
+    ]
+    loop j: 1 to 5 [
+        if (j == 2) [
+            continue;
+        ]
+        if (j == 4) [
+            break;
+        ]
+        nestedSum = nestedSum + i * 10 + j;
+    ]
+]
+out(nestedSum);                     @ expect 132
+
+int mixCount = 0;
+loop outer: 1 to 3 [
+    int k = 0;
+    loop 5 [
+        k = k + 1;
+        if (k == 2) [
+            continue;
+        ]
+        if (k == 4) [
+            break;
+        ]
+        mixCount = mixCount + 1;
+    ]
+]
+out(mixCount);                      @ expect 6
+
+@ 7. Function call with loop inside an outer loop
+func firstMultipleAbove(int base, int limit) [
+    loop m: 1 to 20 [
+        if (m * base <= limit) [
+            continue;
+        ]
+        return m * base;
+    ]
+    return -1;
+]
+
+int fnSum = 0;
+loop t: 1 to 3 [
+    fnSum = fnSum + firstMultipleAbove(t + 1, 5);
+    if (t == 2) [
+        break;
+    ]
+]
+out(fnSum);                         @ expect 12
